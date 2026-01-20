@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -13,7 +14,7 @@ const defaultExecutable = "fzf"
 
 type Fzf struct {
 	process *exec.Cmd
-	stdin   *bytes.Buffer
+	stdin   io.WriteCloser
 	stdout  *bytes.Buffer
 	opts    []string
 }
@@ -25,12 +26,15 @@ func New(executable string, opts []string) (*Fzf, error) {
 	}
 
 	cmd := exec.Command(path, opts...)
-	stdin := &bytes.Buffer{}
 	stdout := &bytes.Buffer{}
 
-	cmd.Stdin = stdin
 	cmd.Stdout = stdout
 	cmd.Stderr = os.Stderr
+
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
 
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -49,12 +53,11 @@ func LoadWithOptions(executable string, opts *Options) (*Fzf, error) {
 }
 
 func (f *Fzf) AddLines(lines []string, flushLast bool) {
-	for i, line := range lines {
-		shouldFlush := flushLast && i == len(lines)-1
-		f.toStdin(line, shouldFlush)
+	for _, line := range lines {
+		f.toStdin(line, false)
 	}
 	if flushLast {
-		f.stdin.Reset()
+		f.stdin.Close()
 	}
 }
 
@@ -63,16 +66,13 @@ func (f *Fzf) IsAlive() bool {
 }
 
 func (f *Fzf) Close() {
-	f.stdin.Reset()
+	f.stdin.Close()
 }
 
 func (f *Fzf) toStdin(data string, flush bool) bool {
-	_, err := f.stdin.WriteString(data + "\n")
+	_, err := io.WriteString(f.stdin, data + "\n")
 	if err != nil {
 		return false
-	}
-	if flush {
-		f.stdin.Reset()
 	}
 	return true
 }
