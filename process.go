@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
-	"path/filepath"
 	"strings"
 )
 
@@ -19,7 +18,7 @@ type Fzf struct {
 }
 
 func New(executable string, opts []string) (*Fzf, error) {
-	path, err := filepath.Abs(executable)
+	path, err := exec.LookPath(executable)
 	if err != nil {
 		path = executable
 	}
