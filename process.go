@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -29,6 +30,7 @@ func New(executable string, opts []string) (*Fzf, error) {
 
 	cmd.Stdin = stdin
 	cmd.Stdout = stdout
+	cmd.Stderr = os.Stderr
 
 	if err := cmd.Start(); err != nil {
 		return nil, err
